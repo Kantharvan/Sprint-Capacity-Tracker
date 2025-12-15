@@ -1,0 +1,5 @@
+{
+  "name": "Sprint Capacity Tracker",
+  "description": "A comprehensive tool for tracking agile team availability and capacity, designed to replace Excel spreadsheets.",
+  "requestFramePermissions": []
+}
