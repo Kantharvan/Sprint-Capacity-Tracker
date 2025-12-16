@@ -13,7 +13,8 @@ import {
   LogOut,
   Settings,
   AlertTriangle,
-  Palmtree
+  Palmtree,
+  PlusCircle
 } from 'lucide-react';
 
 import { DataService } from './services/dataService';
@@ -38,7 +39,6 @@ import { TeamManager } from './components/TeamManager';
 import { HolidaysModal } from './components/HolidaysModal';
 import { CreateSprintModal } from './components/CreateSprintModal';
 import { SummaryCard } from './components/SummaryCard';
-import { DEFAULT_TEAMS, DEFAULT_SPRINTS } from './constants';
 
 const App: React.FC = () => {
   // --- Auth State ---
@@ -125,6 +125,7 @@ const App: React.FC = () => {
       
       setSprints(sortedSprints);
 
+      // If existing selected sprint is not in the new list, select the first one
       if (!sortedSprints.find(s => s.id === selectedSprintId)) {
         setSelectedSprintId(sortedSprints[0]?.id || '');
       }
@@ -155,13 +156,6 @@ const App: React.FC = () => {
     await loadSprints();
     await loadEntries();
     setUnsavedConfigChanges(false);
-  };
-
-  const handleResetData = () => {
-    if (window.confirm("This will RESET all local data to the default Demo Data. Any changes you made will be lost. Are you sure?")) {
-      localStorage.clear();
-      window.location.reload();
-    }
   };
 
   // --- Derived State ---
@@ -250,6 +244,30 @@ const App: React.FC = () => {
   }, [entries, sprintDates, teamMembers, selectedSprint, capacityRatio]);
 
   // --- Handlers ---
+  
+  const handleCreateTeam = async () => {
+    const name = window.prompt("Enter new team name:");
+    if (!name) return;
+
+    const newTeam: Team = {
+      id: `t-${Date.now()}`,
+      name,
+      members: []
+    };
+
+    setIsLoading(true);
+    try {
+      await DataService.saveTeam(newTeam);
+      setTeams(prev => [...prev, newTeam]);
+      setSelectedTeamId(newTeam.id);
+    } catch(e) {
+      alert("Failed to create team. Check console.");
+      console.error(e);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleTeamNameChange = (name: string) => {
     if (!selectedTeam || !isAdmin) return;
     setTeams(teams.map(t => t.id === selectedTeam.id ? { ...t, name } : t));
@@ -265,7 +283,7 @@ const App: React.FC = () => {
     setUnsavedConfigChanges(true);
   };
 
-  const handleToggleMemberDone = (memberId: string) => {
+  const handleToggleMemberDone = async (memberId: string) => {
     if (!selectedSprint) return;
     // Allow if admin or if user is modifying their own status
     if (!isAdmin && currentUser?.id !== memberId) return;
@@ -276,19 +294,31 @@ const App: React.FC = () => {
         [memberId]: !currentStatus[memberId]
     };
 
-    // We can use handleSprintUpdate even if current user isn't admin 
-    // BUT handleSprintUpdate has an isAdmin check at the top. 
-    // We need to bypass that check specifically for this action if it's the user's own status.
-    
-    // So we manually update state:
+    const updatedSprint = { ...selectedSprint, memberStatus: newStatus };
+
+    // Optimistic update
     setSprints(prev =>
-        prev.map(s => s.id === selectedSprint.id ? { ...s, memberStatus: newStatus } : s)
+        prev.map(s => s.id === selectedSprint.id ? updatedSprint : s)
     );
-    setUnsavedConfigChanges(true);
+    
+    // Save to Firestore immediately
+    try {
+        await DataService.saveSprint(updatedSprint);
+    } catch(e) {
+        console.error("Failed to save status", e);
+        // Revert on fail? For simplicity in this demo, we just log.
+    }
   };
 
-  const handleCreateSprint = (data: Omit<Sprint, 'id' | 'teamId'>) => {
+  const handleCreateSprint = async (data: Omit<Sprint, 'id' | 'teamId'>) => {
     if (!selectedTeam || !isAdmin) return;
+
+    // GUARD: Ensure team ID is valid before proceeding
+    if (!selectedTeam.id) {
+        console.error("Cannot create sprint: Selected team has no ID");
+        alert("Error: The selected team seems to be missing an ID. Please refresh and try again.");
+        return;
+    }
 
     const newSprint: Sprint = {
         id: `s-${Date.now()}`,
@@ -297,9 +327,20 @@ const App: React.FC = () => {
         memberStatus: {}
     };
 
-    setSprints(prev => [newSprint, ...prev]);
-    setSelectedSprintId(newSprint.id);
-    setUnsavedConfigChanges(true);
+    setIsSaving(true);
+    try {
+        // Persist immediately
+        await DataService.saveSprint(newSprint);
+        
+        setSprints(prev => [newSprint, ...prev]);
+        setSelectedSprintId(newSprint.id);
+        setUnsavedConfigChanges(false);
+    } catch (e) {
+        alert("Failed to create sprint.");
+        console.error(e);
+    } finally {
+        setIsSaving(false);
+    }
   };
 
   const handleSaveSprintConfig = async () => {
@@ -471,9 +512,6 @@ const App: React.FC = () => {
           <button onClick={handleRefresh} className="flex items-center gap-1 hover:text-blue-300 transition-colors" title="Sync Data">
             <RefreshCw size={16} /> 
           </button>
-          <button onClick={handleResetData} className="flex items-center gap-1 hover:text-red-300 transition-colors" title="Reset Data to Defaults">
-            <AlertTriangle size={16} /> 
-          </button>
           <button onClick={handleLogout} className="flex items-center gap-1 hover:text-gray-300 transition-colors ml-2">
             <LogOut size={18} />
           </button>
@@ -507,6 +545,17 @@ const App: React.FC = () => {
                             <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
                         </div>
                      </div>
+                     
+                     {/* ADDED: Create Team Button */}
+                     {isAdmin && (
+                        <button 
+                            onClick={handleCreateTeam}
+                            className="p-2 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                            title="Create New Team"
+                        >
+                             <PlusCircle size={20} />
+                        </button>
+                     )}
 
                      {isAdmin && (
                          <button 
