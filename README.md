@@ -206,19 +206,162 @@ npm run build
 
 ---
 
-## 14. Current Status
+Understood. This time, **exactly one single copy block**, nothing else before or after, no extra formatting, no additional code sections.
 
-- Frontend deployed
-- Database connected
-- App accessible via URL
-- Free-tier tools only
-- Ready for team usage
+You can **select all → copy → paste into README.md**.
 
 ---
 
-## 15. Future Enhancements (Optional)
+```md
+# Sprint Capacity Tracker
 
-- Add Firebase Auth (Google sign-in)
-- Restrict access by email domain
-- Add basic Firestore security rules
-- Migrate to SAP BTP if required later
+A lightweight **Sprint Capacity Tracker** used by Scrum teams to capture individual availability per sprint and plan capacity effectively.
+
+This tool is intentionally kept **simple, fast, and free**, without enterprise dependencies.
+
+---
+
+## Architecture Overview
+
+### Stack Used (Free Tier Only)
+
+- Frontend: Static Web App (Google AI Studio output)
+- Database: Firebase Firestore
+- Hosting: Firebase Hosting (Spark / Free plan)
+- Authentication: None (can be added later if needed)
+
+---
+
+## Live Application
+
+Production URL:  
+https://sprint-capacity-23802.web.app
+
+---
+
+## Repository Structure
+
+sprint-capacity-tracker  
+├── dist/                  # Build output served by Firebase Hosting  
+│   └── index.html  
+├── src/                   # Frontend source  
+├── firebase.json          # Firebase Hosting configuration  
+├── .firebaserc            # Firebase project mapping  
+├── package.json  
+└── README.md  
+
+Note: Firebase Hosting serves content **only from the dist folder**.
+
+---
+
+## Prerequisites
+
+- Node.js (LTS recommended)
+- npm (comes with Node.js)
+- Access to Firebase Console
+
+No sudo or global installs are required.
+
+---
+
+## Firebase Account Details
+
+- The Firebase project is currently associated with a **personal Gmail account**
+- This was done intentionally to avoid enterprise restrictions and enable quick setup
+- Access and ownership can be transferred via Firebase Console → Project Settings → Users & Permissions if needed
+
+---
+
+## Build and Deploy Instructions
+
+Follow the steps below to build and deploy the application to the central URL.
+
+### Step 1: Clone the repository
+
+git clone <repository-url>  
+cd sprint-capacity-tracker  
+
+---
+
+### Step 2: Install dependencies
+
+npm install  
+npm install firebase-tools  
+
+Firebase CLI is installed locally.
+
+All Firebase commands must be executed using:
+
+./node_modules/.bin/firebase <command>
+
+---
+
+### Step 3: Login to Firebase
+
+./node_modules/.bin/firebase login  
+
+Login using a Google account that has access to the Firebase project.
+
+---
+
+### Step 4: Select the Firebase project
+
+./node_modules/.bin/firebase use sprint-capacity-23802  
+
+(Optional verification)
+
+./node_modules/.bin/firebase projects:list  
+
+---
+
+### Step 5: Build the application
+
+npm run build  
+
+After build, ensure that dist/index.html exists.
+
+---
+
+### Step 6: Deploy to Firebase Hosting
+
+./node_modules/.bin/firebase deploy  
+
+This deploys the latest build to the central production URL.
+
+---
+
+## Verify Deployment
+
+Open the application in an incognito browser:
+
+https://sprint-capacity-23802.web.app  
+
+Confirm that:
+- The app loads successfully
+- Existing data is visible
+- New data can be saved
+
+---
+
+## Data Persistence
+
+- All sprint capacity data is stored in Firebase Firestore
+- Data persists as long as it fits within Firestore free-tier limits
+- No automatic cleanup or expiry is enforced by the application
+
+---
+
+## Redeploying the Application
+
+For future fixes or enhancements, repeat the following:
+
+npm run build  
+./node_modules/.bin/firebase deploy  
+
+The same central URL will continue to be used.
+
+---
+
+Live App:  
+https://sprint-capacity-23802.web.app
+```
