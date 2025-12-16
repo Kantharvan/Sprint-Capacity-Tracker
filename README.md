@@ -141,7 +141,7 @@ Confirm that:
 
 ## Ownership and Handover
 
-### Option A — Add a New Owner (Recommended)
+### Option A — Add a New Owner
 
 1. Open Firebase Console
 2. Go to Project Settings → Users & Permissions
