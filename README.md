@@ -13,6 +13,8 @@ A lightweight **Sprint Capacity Tracker** used by Scrum teams to capture individ
 - Hosting: Firebase Hosting (Free plan)
 - Authentication: None (can be added later if needed)
 
+<img width="1220" height="360" alt="image" src="https://github.com/user-attachments/assets/a973340c-48c4-4d77-b020-bbc4bfbfaba1" />
+
 ---
 
 ## Live Application
