@@ -1,186 +1,182 @@
 # Sprint Capacity Tracker
 
-A lightweight **Sprint Capacity Tracker** used by Scrum teams to capture individual availability per sprint and plan capacity effectively.
+A **Sprint Capacity Tracker** used by Scrum teams to capture individual availability per sprint and plan capacity effectively.
+
+**Live Application:** [https://sprint-capacity-23802.web.app](https://sprint-capacity-23802.web.app)
 
 ---
 
-## Architecture Overview
+## Features
 
-### Stack Used (Free Tier Only)
-
-- Frontend: Static Web App
-- Database: Firebase Firestore (Free plan)
-- Hosting: Firebase Hosting (Free plan)
-- Authentication: None (can be added later if needed)
-
-<img width="1220" height="360" alt="image" src="https://github.com/user-attachments/assets/a973340c-48c4-4d77-b020-bbc4bfbfaba1" />
-
----
-
-## Live Application
-
-App URL:  
-https://sprint-capacity-23802.web.app
+| Feature | Description |
+|---------|-------------|
+| 📊 **Capacity Planning** | Track daily availability (0, 0.5, 1.0) for each team member |
+| 🔐 **Authentication** | Firebase Auth with email/password login |
+| 👥 **Team-Scoped Access** | Team admins can only manage their own team |
+| 👑 **Super Admin** | Cross-team access for organization-wide management |
+| 🆕 **Self-Service Onboarding** | "Claim Account" flow for new users |
+| 📅 **Sprint Management** | Create, edit, and delete sprints with holidays |
+| 🏖️ **Holiday Support** | Mark public holidays affecting capacity |
+| 💾 **Auto-Save** | Changes persist to Firestore automatically |
 
 ---
 
-## Firebase Project Details
+## Architecture
 
-- Firebase Project ID: **sprint-capacity-23802**
-- Project Name: **Sprint Capacity**
-- Current Owner: **shamanthcareers@gmail.com** (personal Gmail account)
+### Tech Stack (Free Tier)
 
-Services used:
-- Firestore (database)
-- Firebase Hosting
-
-The project is currently associated with a personal Gmail account to avoid enterprise restrictions and enable quick setup.  
-Ownership and access can be transferred via **Firebase Console → Project Settings → Users & Permissions**.
+| Component | Technology |
+|-----------|------------|
+| Frontend | React + Vite + TypeScript |
+| Styling | Tailwind CSS |
+| Database | Firebase Firestore |
+| Auth | Firebase Authentication |
+| Hosting | Firebase Hosting |
+| Icons | Lucide React |
 
 ---
 
-## Prerequisites
+## Role-Based Access Control
+
+| Role | Capabilities |
+|------|--------------|
+| **Super Admin** | Full access to ALL teams, can switch between teams |
+| **Team Admin** | Can manage sprints/members for their OWN team only |
+| **Member** | Can update their own capacity entries |
+
+**Super Admin Email:** Configured in `services/AuthService.ts`
+
+---
+
+## Getting Started
+
+### Prerequisites
 
 - Node.js (LTS recommended)
-- npm (comes with Node.js)
-- Access to Firebase Console
+- npm
+- Firebase CLI access
+
+### Installation
+
+```bash
+# Clone the repository
+git clone https://github.com/shamanthmps/sprint_capacity.git
+cd sprint_capacity
+
+# Install dependencies
+npm install
+
+# Start development server (uses Mock Mode)
+npm run dev
+```
+
+### Development Mode
+
+When running on `localhost`, the app uses **Mock Mode**:
+- In-memory database (no writes to production)
+- Mock credentials: `admin` / `admin123`
+- Safe for testing without affecting live data
 
 ---
 
-## Firebase CLI Setup (Local Only)
+## Deployment
 
-Install Firebase CLI locally in the project:
+### Build and Deploy
 
-npm install firebase-tools
-
-All Firebase commands must be executed using:
-
-./node_modules/.bin/firebase <command>
-
----
-
-## Firebase Login
-
-Authenticate using the Firebase CLI:
-
-./node_modules/.bin/firebase login
-
-Login using a Google account that has access to the Firebase project.
-
----
-
-## Firebase Hosting Initialization (One-Time Setup)
-
-Initialize Firebase in the project directory:
-
-./node_modules/.bin/firebase init
-
-Selections made during setup:
-
-Features:
-- Hosting: Set up deployments for static web apps
-
-Project:
-- Use an existing project
-- sprint-capacity-23802
-
-Public directory:
-- dist
-
-Single Page App:
-- Yes
-
-GitHub auto deploy:
-- No
-
-Overwrite index.html:
-- No
-
-Generated files:
-- firebase.json
-- .firebaserc
-
----
-
-## Build and Deploy
-
-Build the frontend:
-
+```bash
+# Build for production
 npm run build
 
-Ensure that `dist/index.html` exists after the build.
+# Deploy to Firebase Hosting
+npx firebase deploy --project sprint-capacity-23802
+```
 
-Deploy to Firebase Hosting:
+### Firebase Project
 
-./node_modules/.bin/firebase deploy
-
-This deploys the latest build to the central production URL.
-
----
-
-## Verify Deployment
-
-Open the application in an incognito browser:
-
-https://sprint-capacity-23802.web.app
-
-Confirm that:
-- The app loads successfully
-- Existing data is visible
-- New data can be saved
+| Property | Value |
+|----------|-------|
+| Project ID | `sprint-capacity-23802` |
+| Owner | `shamanthcareers@gmail.com` |
+| Console | [Firebase Console](https://console.firebase.google.com/project/sprint-capacity-23802) |
 
 ---
 
-## Data Persistence
+## User Onboarding
 
-- All sprint capacity data is stored in Firebase Firestore
-- Data persists as long as it fits within Firestore free-tier limits
-- No automatic cleanup or expiry is enforced by the application
+### For New Users (Team Members)
 
----
+1. Go to the app and click **"First time here? Setup your account"**
+2. Select your team
+3. Enter your name (must match exactly as entered by admin)
+4. Create a password (min 6 characters)
+5. Click **Create Account**
 
-## Ownership and Handover
+### For Admins
 
-### Option A — Add a New Owner
-
-1. Open Firebase Console
-2. Go to Project Settings → Users & Permissions
-3. Add a new user
-4. Assign role: **Owner**
-5. Original owner can be removed later
-
-### Option B — Re-deploy Under a New Account
-
-1. Clone the repository
-2. Login with a new Google account:
-
-   ./node_modules/.bin/firebase login
-
-3. Deploy:
-
-   ./node_modules/.bin/firebase deploy
-
-4. Existing data can be ignored if needed
+1. Add team members in the Firestore database or via the app
+2. Members can then self-register using the claim flow
+3. Super admin can access all teams
 
 ---
 
-## Redeploying the Application
+## Project Structure
 
-For future fixes or enhancements:
-
-npm run build  
-./node_modules/.bin/firebase deploy  
-
-The same central URL will continue to be used.
+```
+sprint_capacity/
+├── App.tsx                 # Main application component
+├── types.ts                # TypeScript type definitions
+├── services/
+│   ├── firebase.ts         # Firebase configuration
+│   ├── AuthService.ts      # Authentication logic
+│   ├── dataService.ts      # Data access layer
+│   └── MockDataService.ts  # Mock data for development
+├── components/
+│   ├── ClaimAccountModal.tsx   # User onboarding modal
+│   └── BackupRestorePanel.tsx  # Data backup utilities
+├── firebase.json           # Firebase configuration
+└── dist/                   # Production build output
+```
 
 ---
 
-## Useful Commands Summary
+## Security
 
-npm install firebase-tools  
-./node_modules/.bin/firebase login  
-./node_modules/.bin/firebase init  
-npm run build  
-./node_modules/.bin/firebase deploy  
+- Firebase Authentication for user identity
+- Firestore security rules for data protection
+- API key restricted to authorized domains
+- Super admin whitelist for elevated access
+- Team-scoped access prevents cross-team data access
 
 ---
+
+## Ownership Transfer
+
+### Add a New Owner
+
+1. Open [Firebase Console](https://console.firebase.google.com/project/sprint-capacity-23802/settings/iam)
+2. Go to **Project Settings → Users & Permissions**
+3. Add new user with **Owner** role
+
+### Re-deploy Under New Account
+
+```bash
+npx firebase login
+npx firebase deploy
+```
+
+---
+
+## Useful Commands
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start development server |
+| `npm run build` | Build for production |
+| `npx firebase deploy` | Deploy to Firebase Hosting |
+| `npx firebase login` | Authenticate with Firebase |
+
+---
+
+## License
+
+MIT License - Free to use and modify.
