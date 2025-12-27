@@ -176,7 +176,3 @@ npx firebase deploy
 | `npx firebase login` | Authenticate with Firebase |
 
 ---
-
-## License
-
-MIT License - Free to use and modify.
