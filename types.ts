@@ -3,6 +3,7 @@ export interface TeamMember {
   name: string;
   role: string; // Job Title (e.g. Developer)
   accessLevel: 'admin' | 'member'; // New field for app permissions
+  email?: string; // For linking with Auth
   avatarUrl?: string;
 }
 

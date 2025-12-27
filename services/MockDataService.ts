@@ -26,8 +26,9 @@ const seedIfEmpty = () => {
             id: 'mock-team-1',
             name: 'Mock Team Alpha',
             members: [
-                { id: 'm1', name: 'Alice Dev', role: 'Developer', accessLevel: 'member' },
-                { id: 'm2', name: 'Bob Lead', role: 'Tech Lead', accessLevel: 'admin' }
+                { id: 'm1', name: 'Alice Dev', role: 'Developer', accessLevel: 'member', email: 'alice@sprintcapacity.app' },
+                { id: 'm2', name: 'Bob Lead', role: 'Tech Lead', accessLevel: 'admin' },
+                { id: 'm3', name: 'Charlie New', role: 'Developer', accessLevel: 'member' } // Unclaimed User
             ]
         }];
         saveDB(db);
@@ -45,6 +46,7 @@ export const MockDataService = {
 
     getTeams: async (): Promise<Team[]> => {
         await delay();
+        seedIfEmpty(); // Ensure data exists
         return loadDB().teams;
     },
 

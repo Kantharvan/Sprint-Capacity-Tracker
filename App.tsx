@@ -1,23 +1,30 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Users,
   Calendar,
-  Save,
-  Edit3,
+  ChevronLeft,
+  ChevronRight,
+  MoreVertical,
   Plus,
   Trash2,
+  Users,
+  AlertTriangle,
+  User,
+  Key,
+  Save,
+  Edit3,
   Shield,
   Lock,
   RefreshCw,
   CloudOff,
   LogOut,
   Settings,
-  AlertTriangle,
   Palmtree,
   PlusCircle
 } from 'lucide-react';
 
 import { DataService } from './services/dataService';
+import { ClaimAccountModal } from './components/ClaimAccountModal';
+import { AuthService } from './services/AuthService';
 import {
   Sprint,
   Team,
@@ -44,8 +51,7 @@ import { SettingsModal } from './components/SettingsModal';
 const App: React.FC = () => {
   // --- Auth State ---
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
-  const [loginTeamId, setLoginTeamId] = useState<string>('');
-  const [loginMemberId, setLoginMemberId] = useState<string>('');
+
 
   // --- App State ---
   const [teams, setTeams] = useState<Team[]>([]);
@@ -64,6 +70,11 @@ const App: React.FC = () => {
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [configError, setConfigError] = useState<boolean>(false);
   const [unsavedConfigChanges, setUnsavedConfigChanges] = useState<boolean>(false);
+  // --- Login State ---
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [isClaimModalOpen, setIsClaimModalOpen] = useState(false);
 
   // --- Initialization ---
   useEffect(() => {
@@ -83,13 +94,28 @@ const App: React.FC = () => {
     setCurrentUser(user);
     localStorage.setItem('sct_user_session', JSON.stringify(user));
     if (teamId) setSelectedTeamId(teamId);
-    setLoginTeamId('');
-    setLoginMemberId('');
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await AuthService.logout();
     setCurrentUser(null);
     localStorage.removeItem('sct_user_session');
+    setLoginEmail('');
+    setLoginPassword('');
+  };
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+    setIsLoading(true);
+    try {
+      const { user, teamId } = await AuthService.login(loginEmail, loginPassword);
+      handleLogin(user, teamId);
+    } catch (err: any) {
+      setLoginError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // --- Data Loading ---
@@ -405,89 +431,103 @@ const App: React.FC = () => {
 
   // --- LOGIN SCREEN ---
   if (!currentUser) {
-    const loginTeam = teams.find(t => t.id === loginTeamId);
-
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50">
-        <div className="bg-white p-8 rounded-xl shadow-lg max-w-md w-full">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 to-blue-50">
+        <div className="bg-white p-8 rounded-2xl shadow-xl shadow-blue-900/5 max-w-md w-full border border-gray-100">
           <div className="text-center mb-8">
-            <div className="bg-blue-100 p-3 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4 text-blue-600">
-              <Calendar size={32} />
+            <div className="bg-blue-600 p-4 rounded-2xl w-20 h-20 flex items-center justify-center mx-auto mb-6 shadow-lg shadow-blue-600/20">
+              <Calendar size={36} className="text-white" />
             </div>
-            <h1 className="text-2xl font-bold text-gray-900">Sprint Capacity</h1>
-            <p className="text-gray-500 mt-2">Please sign in to continue</p>
+            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Welcome Back</h1>
+            <p className="text-gray-500 mt-2 text-sm">Sign in to Sprint Capacity Tracker</p>
           </div>
 
-          <div className="space-y-4">
-            {/* Team Selection */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Select Team</label>
-              <div className="relative">
-                <select
-                  className="appearance-none w-full border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2.5 bg-white"
-                  value={loginTeamId}
-                  onChange={(e) => {
-                    setLoginTeamId(e.target.value);
-                    setLoginMemberId(''); // Reset member when team changes
-                  }}
-                >
-                  <option value="">-- Choose a Team --</option>
-                  {teams.map(t => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                  <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
+          <form onSubmit={handleLoginSubmit} className="space-y-5">
+            {loginError && (
+              <div className="text-sm text-red-600 bg-red-50 p-4 rounded-xl border border-red-100 flex items-start animate-in fade-in slide-in-from-top-1">
+                <AlertTriangle size={18} className="mr-2 flex-shrink-0 mt-0.5" />
+                <span>{loginError}</span>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5 ml-1">Username or Email</label>
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <User size={18} className="text-gray-400 group-focus-within:text-blue-600 transition-colors" />
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 block w-full pl-11 p-3.5 outline-none transition-all placeholder:text-gray-400 font-medium"
+                    placeholder="Enter your username"
+                    value={loginEmail}
+                    onChange={e => setLoginEmail(e.target.value)}
+                  />
                 </div>
               </div>
-            </div>
 
-            {/* Member Selection (only if team selected) */}
-            <div className={`transition-opacity duration-200 ${loginTeamId ? 'opacity-100' : 'opacity-50 pointer-events-none'}`}>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Select Your Name</label>
-              <div className="relative">
-                <select
-                  className="appearance-none w-full border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2.5 bg-white"
-                  value={loginMemberId}
-                  onChange={(e) => setLoginMemberId(e.target.value)}
-                  disabled={!loginTeamId}
-                >
-                  <option value="">-- Choose your name --</option>
-                  {loginTeam?.members.map(m => (
-                    <option key={m.id} value={m.id}>{m.name} ({m.role})</option>
-                  ))}
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                  <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
+              <div>
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5 ml-1">Password</label>
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Key size={18} className="text-gray-400 group-focus-within:text-blue-600 transition-colors" />
+                  </div>
+                  <input
+                    type="password"
+                    required
+                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 block w-full pl-11 p-3.5 outline-none transition-all placeholder:text-gray-400 font-medium"
+                    placeholder="••••••••"
+                    value={loginPassword}
+                    onChange={e => setLoginPassword(e.target.value)}
+                  />
                 </div>
               </div>
             </div>
 
             <button
-              onClick={() => {
-                const member = loginTeam?.members.find(m => m.id === loginMemberId);
-                if (member) {
-                  handleLogin({ id: member.id, name: member.name, role: member.accessLevel || 'member' }, loginTeamId);
-                }
-              }}
-              disabled={!loginTeamId || !loginMemberId}
-              className="w-full py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed mt-4 shadow-sm"
+              type="submit"
+              disabled={isLoading}
+              className="w-full py-3.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 active:scale-[0.98] transition-all shadow-lg shadow-blue-600/20 disabled:opacity-70 disabled:cursor-not-allowed disabled:active:scale-100 mt-2"
             >
-              Login
+              {isLoading ? 'Authenticating...' : 'Sign In'}
             </button>
 
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200"></div></div>
-              <div className="relative flex justify-center text-sm"><span className="px-2 bg-white text-gray-500">System Access</span></div>
+            <div className="text-center pt-2">
+              <button
+                type="button"
+                onClick={() => setIsClaimModalOpen(true)}
+                className="text-sm text-blue-600 hover:text-blue-800 font-semibold hover:underline"
+              >
+                First time here? Setup your account
+              </button>
             </div>
 
-            <button
-              onClick={() => handleLogin({ id: 'admin', name: 'Super Admin', role: 'admin' })}
-              className="w-full py-2 bg-gray-50 text-gray-700 rounded-lg font-medium hover:bg-gray-100 border border-gray-200 transition-colors text-sm"
-            >
-              Login as Administrator
-            </button>
-          </div>
+            {(location.hostname === "localhost" || location.hostname === "127.0.0.1") && (
+              <div className="pt-6 mt-6 border-t border-gray-100">
+                <div className="bg-blue-50/50 rounded-lg p-3 text-center text-xs text-blue-600/80 font-medium">
+                  <p className="mb-1 uppercase tracking-widest text-[10px] opacity-70">Development Mode</p>
+                  <p>Admin: <span className="font-mono bg-blue-100/50 px-1 rounded">admin</span> / <span className="font-mono bg-blue-100/50 px-1 rounded">admin123</span></p>
+                  <p>User: <span className="font-mono bg-blue-100/50 px-1 rounded">alice</span> / <span className="font-mono bg-blue-100/50 px-1 rounded">member123</span></p>
+                </div>
+              </div>
+            )}
+          </form>
+        </div>
+
+        <ClaimAccountModal
+          isOpen={isClaimModalOpen}
+          onClose={() => setIsClaimModalOpen(false)}
+          onSuccess={(user, teamId) => {
+            setCurrentUser(user);
+            setSelectedTeamId(teamId); // Changed from setSelectedTeam to setSelectedTeamId
+            setIsClaimModalOpen(false);
+          }}
+        />
+
+        <div className="mt-8 text-center text-gray-400 text-sm">
+          &copy; {new Date().getFullYear()} Sprint Capacity Tracker
         </div>
       </div>
     );
@@ -506,7 +546,7 @@ const App: React.FC = () => {
           <div className="flex items-center gap-2 mr-4 bg-slate-800 px-3 py-1 rounded-full">
             <Users size={14} className="text-gray-400" />
             <span className="text-gray-200">{currentUser.name}</span>
-            <span className={`text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${currentUser.role === 'admin' ? 'bg-blue-900 text-blue-200' : 'bg-gray-700 text-gray-300'}`}>
+            <span className={`text - [10px] uppercase font - bold px - 1.5 py - 0.5 rounded ${currentUser.role === 'admin' ? 'bg-blue-900 text-blue-200' : 'bg-gray-700 text-gray-300'} `}>
               {currentUser.role}
             </span>
           </div>
