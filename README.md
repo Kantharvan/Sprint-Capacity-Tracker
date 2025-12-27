@@ -34,6 +34,37 @@ A **Sprint Capacity Tracker** used by Scrum teams to capture individual availabi
 | Hosting | Firebase Hosting |
 | Icons | Lucide React |
 
+### System Architecture
+
+```mermaid
+flowchart TB
+    subgraph Client["🖥️ Browser"]
+        UI["React App<br/>(Vite + TypeScript)"]
+        Auth["AuthService"]
+        Data["DataService"]
+    end
+    
+    subgraph Firebase["☁️ Firebase (Free Tier)"]
+        FAuth["🔐 Firebase Auth"]
+        FStore["🗄️ Firestore DB"]
+        FHost["🌐 Firebase Hosting"]
+    end
+    
+    subgraph Access["👥 Role-Based Access"]
+        SA["👑 Super Admin<br/>All Teams"]
+        TA["👤 Team Admin<br/>Own Team Only"]
+        M["👤 Member<br/>Own Data"]
+    end
+    
+    UI --> Auth
+    UI --> Data
+    Auth <--> FAuth
+    Data <--> FStore
+    FHost --> UI
+    
+    FAuth --> Access
+```
+
 ---
 
 ## Role-Based Access Control
