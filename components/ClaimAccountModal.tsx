@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, User, Key, Users, Check, AlertTriangle, ArrowRight } from 'lucide-react';
+import { X, User, Key, Users, Check, AlertTriangle, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { Team, CurrentUser } from '../types';
 import { DataService } from '../services/dataService';
 import { AuthService } from '../services/AuthService';
@@ -20,6 +20,7 @@ export const ClaimAccountModal: React.FC<ClaimAccountModalProps> = ({ isOpen, on
     const [fullName, setFullName] = useState('');
     const [selectedTeamId, setSelectedTeamId] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
 
     useEffect(() => {
         if (isOpen) {
@@ -125,14 +126,21 @@ export const ClaimAccountModal: React.FC<ClaimAccountModalProps> = ({ isOpen, on
                                 <div className="relative">
                                     <Key className="absolute left-3 top-3 text-gray-400" size={18} />
                                     <input
-                                        type="password"
+                                        type={showPassword ? 'text' : 'password'}
                                         required
                                         placeholder="••••••••"
                                         minLength={6}
-                                        className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400"
+                                        className="w-full pl-10 pr-10 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400"
                                         value={password}
                                         onChange={e => setPassword(e.target.value)}
                                     />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className="absolute right-3 top-3 text-gray-400 hover:text-gray-600 transition-colors"
+                                    >
+                                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    </button>
                                 </div>
                             </div>
 

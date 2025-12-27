@@ -7,12 +7,13 @@ export interface TeamMember {
   avatarUrl?: string;
 }
 
-export type AppRole = 'admin' | 'member';
+export type AppRole = 'superadmin' | 'admin' | 'member';
 
 export interface CurrentUser {
   id: string;
   name: string;
   role: AppRole;
+  teamId?: string; // Locked team for non-superadmins
 }
 
 export interface Team {

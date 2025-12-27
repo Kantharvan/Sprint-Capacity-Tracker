@@ -7,12 +7,13 @@ import { getAuth, connectAuthEmulator } from "firebase/auth";
  * (Copied from Firebase Console → Project Settings → Web App)
  */
 const firebaseConfig = {
-  apiKey: "AIzaSyAWQ6RZ5JMd4ZQjCuxiKZp9mnNzgF4",
+  apiKey: "AIzaSyAWV6pRZi5JMd4ZQjCuxilKZp9nmNz9gF4",
   authDomain: "sprint-capacity-23802.firebaseapp.com",
   projectId: "sprint-capacity-23802",
-  storageBucket: "sprint-capacity-23802.appspot.com",
+  storageBucket: "sprint-capacity-23802.firebasestorage.app",
   messagingSenderId: "469176707346",
   appId: "1:469176707346:web:81e27513d862947fa52bcb",
+  measurementId: "G-39GE4D4RXG"
 };
 
 // Initialize Firebase

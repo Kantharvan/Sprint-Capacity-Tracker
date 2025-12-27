@@ -6,6 +6,12 @@ import { CurrentUser, TeamMember } from "../types";
 // Helper to determine mode
 const isMockMode = () => location.hostname === "localhost" || location.hostname === "127.0.0.1";
 
+// Super Admin whitelist (full cross-team access)
+const SUPER_ADMIN_EMAILS = [
+    'shamanthcareers@gmail.com',
+    'admin@sprintcapacity.app' // Mock mode super admin
+];
+
 export const AuthService = {
     /**
      * Unified Login (Admin & Members)
@@ -62,27 +68,29 @@ export const AuthService = {
 
         // 2. Construct User Object
         if (foundMember) {
+            // Check if this user is a super admin
+            const isSuperAdmin = SUPER_ADMIN_EMAILS.includes(firebaseUser.email!.toLowerCase());
+
             return {
                 user: {
-                    id: foundMember.id, // Use the app-specific Member ID, not Firebase UID
+                    id: foundMember.id,
                     name: foundMember.name,
-                    role: foundMember.accessLevel || 'member'
+                    role: isSuperAdmin ? 'superadmin' : (foundMember.accessLevel || 'member'),
+                    teamId: isSuperAdmin ? undefined : foundTeamId // Super admins are not locked to a team
                 },
                 teamId: foundTeamId
             };
         }
 
-        // 3. Fallback: If in Firebase Auth but NOT in any team -> Assume Admin/New User
-        // Check hardcoded admin whitelist? Or just default to Admin for now as per previous logic.
-        // Let's assume if you have a Firebase Auth account you are at least a user.
-        // But for safety, let's default to Admin role ONLY if specific logic says so, 
-        // OR we just return what we have. 
-        // The previous logic assumed login = admin. We should preserve that        // Fallback for orphaned auth users
+        // 3. Fallback: If in Firebase Auth but NOT in any team -> Check if super admin
+        const isSuperAdmin = SUPER_ADMIN_EMAILS.includes(firebaseUser.email!.toLowerCase());
+
         return {
             user: {
                 id: firebaseUser.uid,
                 name: firebaseUser.displayName || firebaseUser.email || "User",
-                role: "admin" // Defaulting to admin for backwards compatibility
+                role: isSuperAdmin ? 'superadmin' : 'admin', // Super admin or regular admin fallback
+                teamId: undefined // No team lock for fallback users
             }
         };
     },

@@ -19,7 +19,9 @@ import {
   LogOut,
   Settings,
   Palmtree,
-  PlusCircle
+  PlusCircle,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 
 import { DataService } from './services/dataService';
@@ -74,6 +76,7 @@ const App: React.FC = () => {
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [isClaimModalOpen, setIsClaimModalOpen] = useState(false);
 
   // --- Initialization ---
@@ -93,7 +96,12 @@ const App: React.FC = () => {
   const handleLogin = (user: CurrentUser, teamId?: string) => {
     setCurrentUser(user);
     localStorage.setItem('sct_user_session', JSON.stringify(user));
-    if (teamId) setSelectedTeamId(teamId);
+    // If user is locked to a team, use their teamId; otherwise use the login teamId
+    if (user.teamId) {
+      setSelectedTeamId(user.teamId);
+    } else if (teamId) {
+      setSelectedTeamId(teamId);
+    }
   };
 
   const handleLogout = async () => {
@@ -222,7 +230,9 @@ const App: React.FC = () => {
   const weekGroups = useMemo(() => getOrderedWeekGroups(sprintDates), [sprintDates]);
 
   // --- Permissions ---
-  const isAdmin = currentUser?.role === 'admin';
+  // Role-based access helpers
+  const isSuperAdmin = currentUser?.role === 'superadmin';
+  const isAdmin = currentUser?.role === 'admin' || isSuperAdmin;
 
   const canEditRow = (memberId: string) =>
     isAdmin || currentUser?.id === memberId;
@@ -475,13 +485,20 @@ const App: React.FC = () => {
                     <Key size={18} className="text-gray-400 group-focus-within:text-blue-600 transition-colors" />
                   </div>
                   <input
-                    type="password"
+                    type={showLoginPassword ? 'text' : 'password'}
                     required
-                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 block w-full pl-11 p-3.5 outline-none transition-all placeholder:text-gray-400 font-medium"
+                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 block w-full pl-11 pr-11 p-3.5 outline-none transition-all placeholder:text-gray-400 font-medium"
                     placeholder="••••••••"
                     value={loginPassword}
                     onChange={e => setLoginPassword(e.target.value)}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword(!showLoginPassword)}
+                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
+                  >
+                    {showLoginPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
                 </div>
               </div>
             </div>
@@ -546,8 +563,11 @@ const App: React.FC = () => {
           <div className="flex items-center gap-2 mr-4 bg-slate-800 px-3 py-1 rounded-full">
             <Users size={14} className="text-gray-400" />
             <span className="text-gray-200">{currentUser.name}</span>
-            <span className={`text - [10px] uppercase font - bold px - 1.5 py - 0.5 rounded ${currentUser.role === 'admin' ? 'bg-blue-900 text-blue-200' : 'bg-gray-700 text-gray-300'} `}>
-              {currentUser.role}
+            <span className={`text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${currentUser.role === 'superadmin' ? 'bg-purple-900 text-purple-200' :
+                currentUser.role === 'admin' ? 'bg-blue-900 text-blue-200' :
+                  'bg-gray-700 text-gray-300'
+              }`}>
+              {currentUser.role === 'superadmin' ? 'Super Admin' : currentUser.role}
             </span>
           </div>
 
@@ -574,18 +594,26 @@ const App: React.FC = () => {
 
             {/* Left: Selectors */}
             <div className="flex items-center gap-4">
-              {/* Team Selector */}
+              {/* Team Selector - Only enabled for super admins */}
               <div className="relative">
-                <select
-                  value={selectedTeamId}
-                  onChange={(e) => setSelectedTeamId(e.target.value)}
-                  className="appearance-none bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-48 p-2.5 pr-8 font-semibold"
-                >
-                  {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                  <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
-                </div>
+                {isSuperAdmin ? (
+                  <select
+                    value={selectedTeamId}
+                    onChange={(e) => setSelectedTeamId(e.target.value)}
+                    className="appearance-none bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-48 p-2.5 pr-8 font-semibold"
+                  >
+                    {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  </select>
+                ) : (
+                  <div className="bg-gray-100 border border-gray-300 text-gray-700 text-sm rounded-lg block w-48 p-2.5 font-semibold cursor-not-allowed">
+                    {selectedTeam?.name || 'Your Team'}
+                  </div>
+                )}
+                {isSuperAdmin && (
+                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                    <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
+                  </div>
+                )}
               </div>
 
               {/* ADDED: Create Team Button */}
