@@ -1,5 +1,6 @@
 import { Sprint, Team, CapacityEntry } from "../types";
 import { db } from "./firebase";
+import { MockDataService } from "./MockDataService";
 import {
   collection,
   getDocs,
@@ -10,8 +11,17 @@ import {
   where,
 } from "firebase/firestore";
 
+// Helper to determine mode
+const isMockMode = () => location.hostname === "localhost" || location.hostname === "127.0.0.1";
+
+// Log mode once
+if (isMockMode()) {
+  console.log("🛡️ USING IN-MEMORY MOCK DATABASE (Safe Mode protection active)");
+}
+
 export const DataService = {
   getTeams: async (): Promise<Team[]> => {
+    if (isMockMode()) return MockDataService.getTeams();
     try {
       const snap = await getDocs(collection(db, "teams"));
       // CRITICAL FIX: Explicitly map d.id to the object to ensure it exists
@@ -23,6 +33,7 @@ export const DataService = {
   },
 
   saveTeam: async (team: Team) => {
+    if (isMockMode()) return MockDataService.saveTeam(team);
     try {
       await setDoc(doc(db, "teams", team.id), team);
     } catch (error) {
@@ -32,6 +43,7 @@ export const DataService = {
   },
 
   deleteTeam: async (id: string) => {
+    if (isMockMode()) return MockDataService.deleteTeam(id);
     try {
       await deleteDoc(doc(db, "teams", id));
     } catch (error) {
@@ -41,6 +53,7 @@ export const DataService = {
   },
 
   getSprints: async (teamId: string): Promise<Sprint[]> => {
+    if (isMockMode()) return MockDataService.getSprints(teamId);
     try {
       const q = query(collection(db, "sprints"), where("teamId", "==", teamId));
       const snap = await getDocs(q);
@@ -53,6 +66,7 @@ export const DataService = {
   },
 
   saveSprint: async (s: Sprint) => {
+    if (isMockMode()) return MockDataService.saveSprint(s);
     try {
       // Ensure no undefined values are passed
       const cleanSprint = JSON.parse(JSON.stringify(s));
@@ -64,6 +78,7 @@ export const DataService = {
   },
 
   deleteSprint: async (id: string) => {
+    if (isMockMode()) return MockDataService.deleteSprint(id);
     try {
       await deleteDoc(doc(db, "sprints", id));
     } catch (error) {
@@ -73,6 +88,7 @@ export const DataService = {
   },
 
   getCapacityEntries: async (sprintId: string): Promise<CapacityEntry[]> => {
+    if (isMockMode()) return MockDataService.getCapacityEntries(sprintId);
     try {
       const q = query(
         collection(db, "capacityEntries"),
@@ -88,6 +104,7 @@ export const DataService = {
   },
 
   upsertCapacityEntry: async (entry: CapacityEntry) => {
+    if (isMockMode()) return MockDataService.upsertCapacityEntry(entry);
     try {
       await setDoc(doc(db, "capacityEntries", entry.id), entry);
     } catch (error) {

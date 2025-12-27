@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
+import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
 
 /**
  * Firebase configuration
@@ -19,3 +19,9 @@ const app = initializeApp(firebaseConfig);
 
 // Initialize Firestore
 export const db = getFirestore(app);
+
+// SAFE MODE: Connect to emulator if running on localhost
+if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+  console.log("🛡️ SAFE MODE: Connecting to Firestore Emulator");
+  connectFirestoreEmulator(db, 'localhost', 8080);
+}
